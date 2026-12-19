@@ -41,7 +41,7 @@
 
 @section('footer')
     <div class="float-right d-none d-sm-inline">
-        Version: {{ config('app.version', '2.0.0') }}
+        Version: {{ config('app.version', '3.0.0') }}
     </div>
     <strong>&copy; 2025-{{ date('Y') }} <a href="{{ route('dashboard') }}" style="color:#0f766e;">KOPIM</a>.</strong>
     Koperasi Konsumen Insan Mandiri Jaya.
