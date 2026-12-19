@@ -14,9 +14,9 @@ return [
     |
     */
 
-    'title' => 'AdminLTE 3',
+    'title' => 'KOPIM',
     'title_prefix' => '',
-    'title_postfix' => '',
+    'title_postfix' => ' | KOPIM',
 
     /*
     |--------------------------------------------------------------------------
@@ -110,11 +110,11 @@ return [
     */
 
     'preloader' => [
-        'enabled' => true,
+        'enabled' => false,
         'mode' => 'fullscreen',
         'img' => [
             'path' => 'vendor/adminlte/dist/img/logo.png',
-            'alt' => 'AdminLTE Preloader Image',
+            'alt' => 'KOPIM Preloader Image',
             'effect' => 'animation__shake',
             'width' => 60,
             'height' => 60,
@@ -190,15 +190,15 @@ return [
     |
     */
 
-    'classes_body' => '',
-    'classes_brand' => '',
-    'classes_brand_text' => '',
+    'classes_body' => 'kopim-theme',
+    'classes_brand' => 'kopim-brand',
+    'classes_brand_text' => 'font-weight-bold',
     'classes_content_wrapper' => '',
     'classes_content_header' => '',
     'classes_content' => '',
-    'classes_sidebar' => 'sidebar-dark-primary elevation-4',
-    'classes_sidebar_nav' => '',
-    'classes_topnav' => 'navbar-white navbar-light',
+    'classes_sidebar' => 'sidebar-dark-success elevation-4 kopim-sidebar',
+    'classes_sidebar_nav' => 'nav-flat nav-child-indent',
+    'classes_topnav' => 'navbar-white navbar-light kopim-navbar',
     'classes_topnav_nav' => 'navbar-expand',
     'classes_topnav_container' => 'container',
 
@@ -301,153 +301,74 @@ return [
     'menu' => [
         // Navbar items:
         [
-            'type' => 'navbar-search',
-            'text' => 'search',
-            'topnav_right' => true,
-        ],
-        [
             'type' => 'fullscreen-widget',
             'topnav_right' => true,
         ],
 
         // Sidebar items:
         [
-            'type' => 'sidebar-menu-search',
-            'text' => 'search',
+            'text' => 'Dashboard',
+            'url' => 'dashboard',
+            'icon' => 'fas fa-fw fa-tachometer-alt',
         ],
         [
-            'text' => 'blog',
-            'url' => 'admin/blog',
-            'can' => 'manage-blog',
-        ],
-        // [
-        //     'text' => 'pages',
-        //     'url' => 'admin/pages',
-        //     'icon' => 'far fa-fw fa-file',
-        //     'label' => 4,
-        //     'label_color' => 'success',
-        // ],
-        ['header' => 'TRANSAKSI',
+            'header' => 'TRANSAKSI',
             'can' => 'menu-trx',
         ],
         [
-            'text' => 'Trx Form',
+            'text' => 'Form Transaksi',
             'url' => 'transaksi/trx_frm',
-            'icon' => 'fas fa-shopping-cart',
+            'icon' => 'fas fa-fw fa-cash-register',
             'can' => 'menu-trx',
         ],
-        ['header' => 'TRANSAKSI B2B',
+        [
+            'header' => 'TRANSAKSI NPMI',
             'can' => 'menu-content-b2b',
         ],
         [
             'text' => 'Master Item',
             'url' => 'b2b/master_item',
-            'icon' => 'far fa-file-archive',
+            'icon' => 'fas fa-fw fa-boxes',
             'can' => 'menu-b2b',
         ],
         [
             'text' => 'Purchase Order',
             'url' => 'b2b/purchase_order',
-            'icon' => 'far fa-file-archive',
+            'icon' => 'fas fa-fw fa-file-invoice',
             'can' => 'menu-b2b',
         ],
         [
-            'text' => 'PO Open',
+            'text' => 'PO Open / Delivery',
             'url' => 'b2b/po_open',
-            'icon' => 'far fa-file-archive',
+            'icon' => 'fas fa-fw fa-truck-loading',
             'can' => 'menu-b2b',
         ],
         [
-            'text' => 'Invoice & Surat jalan',
+            'text' => 'Invoice & Surat Jalan',
             'url' => 'b2b/inv_sj',
-            'icon' => 'far fa-file-archive',
+            'icon' => 'fas fa-fw fa-file-pdf',
             'can' => 'menu-content-b2b',
         ],
-
-        ['header' => 'REPORT',
+        [
+            'header' => 'LAPORAN',
+            'can' => 'menu-report',
         ],
         [
             'text' => 'Stock Barang',
             'url' => 'report/list_stock_barang',
-            'icon' => 'fas fa-box-tissue',
+            'icon' => 'fas fa-fw fa-warehouse',
             'can' => 'menu-report',
         ],
-
-        ['header' => 'ANGGOTA',
+        [
+            'header' => 'KEANGGOTAAN',
             'can' => 'menu-anggota',
         ],
         [
             'text' => 'List Anggota',
             'url' => 'anggota/list',
-            'icon' => 'fas fa-fw fa-user',
+            'icon' => 'fas fa-fw fa-users',
             'can' => 'menu-anggota',
         ],
-
-        ['header' => 'account_settings'],
-        [
-            'text' => 'profile',
-            'url' => 'admin/settings',
-            'icon' => 'fas fa-fw fa-user',
-        ],
-        [
-            'text' => 'change_password',
-            'url' => 'admin/settings',
-            'icon' => 'fas fa-fw fa-lock',
-        ],
-        [
-            'text' => 'multilevel',
-            'icon' => 'fas fa-fw fa-share',
-            'submenu' => [
-                [
-                    'text' => 'level_one',
-                    'url' => '#',
-                ],
-                [
-                    'text' => 'level_one',
-                    'url' => '#',
-                    'submenu' => [
-                        [
-                            'text' => 'level_two',
-                            'url' => '#',
-                        ],
-                        [
-                            'text' => 'level_two',
-                            'url' => '#',
-                            'submenu' => [
-                                [
-                                    'text' => 'level_three',
-                                    'url' => '#',
-                                ],
-                                [
-                                    'text' => 'level_three',
-                                    'url' => '#',
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'text' => 'level_one',
-                    'url' => '#',
-                ],
-            ],
-        ],
-        // ['header' => 'labels'],
-        // [
-        //     'text' => 'important',
-        //     'icon_color' => 'red',
-        //     'url' => '#',
-        // ],
-        // [
-        //     'text' => 'warning',
-        //     'icon_color' => 'yellow',
-        //     'url' => '#',
-        // ],
-        // [
-        //     'text' => 'information',
-        //     'icon_color' => 'cyan',
-        //     'url' => '#',
-        // ],
     ],
 
     /*

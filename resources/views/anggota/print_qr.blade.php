@@ -1,37 +1,113 @@
-<style>
-    .container {
-        display: flex;
-        flex-wrap: wrap;
-    }
+<!DOCTYPE html>
+<html lang="id">
 
-    .item {
-        border: 1px solid #000;
-        margin: 5px;
-        padding: 5px;
-        width: 75px;
-        /* Tentukan lebar tetap untuk setiap item */
-        text-align: center;
-        /* Pusatkan konten dalam setiap item */
-    }
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak QR Anggota | KOPIM</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-    .qr-code {
-        margin-bottom: 3px;
-        /* Tambahkan jarak antara QR code dan informasi anggota */
-    }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 16px;
+            background: #f8fafc;
+            color: #0f172a;
+        }
 
-    .info p {
-        margin: 0;
-        /* Hapus margin default untuk paragraf */
-    }
-</style>
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
 
-<div class="container">
-    @foreach ($anggota as $index => $pq)
-        <div class="item">
-            <div class="qr-code"> {!! $qrCodes[$index] !!}</div>
-            <div class="info">
-                <p style="font-size: 12px; font-weight:bold">{{ $pq->no_barcode }}</p>
+        .toolbar button {
+            background: #0f766e;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .item {
+            background: #ffffff;
+            border: 1px solid #0f172a;
+            border-radius: 6px;
+            padding: 8px;
+            width: 112px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+
+        .qr-code {
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .info .barcode {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .info .nama {
+            margin: 2px 0 0;
+            font-size: 9px;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                margin: 8mm;
+            }
+
+            .toolbar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toolbar">
+        <strong>Kartu QR Anggota KOPIM ({{ count($anggota) }} item)</strong>
+        <button type="button" onclick="window.print()">Cetak Halaman</button>
+    </div>
+
+    <div class="grid">
+        @foreach ($anggota as $index => $pq)
+            <div class="item">
+                <div class="qr-code">{!! $qrCodes[$index] !!}</div>
+                <div class="info">
+                    <p class="barcode">{{ $pq->no_barcode }}</p>
+                    @if (!empty($pq->nama))
+                        <p class="nama">{{ $pq->nama }}</p>
+                    @endif
+                </div>
             </div>
-        </div>
-    @endforeach
-</div>
+        @endforeach
+    </div>
+</body>
+
+</html>

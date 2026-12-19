@@ -1,68 +1,77 @@
 function easyNumberSeparator(config) {
-  // Currency Separator
-  let commaCounter = 10;
+    config = config || {};
 
-  const obj = {
-    selector: config.selector || ".number-separator",
-    separator: config.separator || ",",
-    decimalSeparator: config.decimalSeparator || ".",
-    resultInput: config.resultInput
-  }
+    const obj = {
+        selector: config.selector || ".number-separator",
+        separator: config.separator || ",",
+        decimalSeparator: config.decimalSeparator || ".",
+        resultInput: config.resultInput || null,
+    };
 
-  function numberSeparator(num) {
-    for (let i = 0; i < commaCounter; i++) {
-      num = num.replace(obj.separator, "");
+    function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
-    x = num.split(obj.decimalSeparator);
-    y = x[0];
-    z = x.length > 1 ? obj.decimalSeparator + x[1] : "";
-    let rgx = /(\d+)(\d{3})/;
+    function numberSeparator(num) {
+        const sepRegex = new RegExp(escapeRegExp(obj.separator), "g");
+        let clean = String(num || "").replace(sepRegex, "");
 
-    while (rgx.test(y)) {
-      y = y.replace(rgx, "$1" + obj.separator + "$2");
-    }
-    commaCounter++;
+        const parts = clean.split(obj.decimalSeparator);
+        let integerPart = parts[0].replace(/[^\d-]/g, "");
+        const decimalPart = parts.length > 1 ? obj.decimalSeparator + parts[1].replace(/\D/g, "") : "";
+        const rgx = /(\d+)(\d{3})/;
 
-    if (obj.resultInput) {
-      const resInput = document.querySelector(obj.resultInput)
-
-      if (resInput) {
-        resInput.value = num.replace(obj.separator, "")
-        resInput.value = num.replace(obj.decimalSeparator, ".")
-      }
-    }
-
-    return y + z;
-  }
-
-  function listenFields() {
-    document.querySelectorAll(obj.selector).forEach(function (el) {
-      el.addEventListener("input", function (e) {
-        const reg = new RegExp(
-          `^-?\\d*[${obj.separator}${obj.decimalSeparator}]?(\\d{0,3}${obj.separator})*(\\d{3}${obj.separator})?\\d{0,3}$`
-        );
-
-        const key = e.data || this.value.substr(-1)
-
-        if (reg.test(key)) {
-          e.target.value = numberSeparator(e.target.value);
-        } else {
-          e.target.value = e.target.value.substring(0, e.target.value.length - 1);
-          e.preventDefault();
-          return false;
+        while (rgx.test(integerPart)) {
+            integerPart = integerPart.replace(rgx, "$1" + obj.separator + "$2");
         }
-      });
-      el.value = numberSeparator(el.value);
-    });
-  }
 
-  listenFields()
+        if (obj.resultInput) {
+            const resInput = document.querySelector(obj.resultInput);
+            if (resInput) {
+                resInput.value = clean.replace(obj.decimalSeparator, ".");
+            }
+        }
 
-  // Fire separator when every element append to page
-  document.addEventListener("DOMNodeInserted", function (e) {
-    if ((e.target).classList.contains(obj.selector.replace('.', ''))) {
-      listenFields()
+        return integerPart + decimalPart;
     }
-  });
+
+    function bindElement(el) {
+        if (el.dataset.numberSeparatorBound === "1") {
+            return;
+        }
+        el.dataset.numberSeparatorBound = "1";
+
+        el.addEventListener("input", function (e) {
+            e.target.value = numberSeparator(e.target.value);
+        });
+
+        if (el.value) {
+            el.value = numberSeparator(el.value);
+        }
+    }
+
+    function listenFields() {
+        document.querySelectorAll(obj.selector).forEach(bindElement);
+    }
+
+    listenFields();
+
+    if (typeof MutationObserver !== "undefined") {
+        const selectorClass = obj.selector.replace(".", "");
+        const observer = new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                    if (node.nodeType !== 1) return;
+                    if (node.classList && node.classList.contains(selectorClass)) {
+                        bindElement(node);
+                    }
+                    if (node.querySelectorAll) {
+                        node.querySelectorAll(obj.selector).forEach(bindElement);
+                    }
+                });
+            });
+        });
+
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
 }

@@ -12,281 +12,314 @@ use Illuminate\Support\Str;
 
 class B2BController extends Controller
 {
-    private $botToken;
+    private ?string $botToken;
 
     public function __construct()
     {
-        $this->botToken = env('TELEGRAM_BOT_TOKEN'); // Ganti dengan token bot Anda
+        $this->botToken = config('services.telegram.bot_token');
     }
 
     public function listMasterItem(Request $request)
     {
-        $draw = $request->input('draw');
-        $search = $request->input('search')['value'];
-        $start = (int) $request->input('start');
-        $length = (int) $request->input('length');
-        $Datas = DB::table('tb_master_po')
-            ->where(function ($q) use ($search) {
+        $draw = (int) $request->input('draw', 0);
+        $search = (string) $request->input('search.value', '');
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+
+        $recordsTotal = DB::table('tb_master_po')->count();
+
+        $query = DB::table('tb_master_po');
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
                 $q
                     ->where('item_cd', 'like', '%'.$search.'%')
-                    ->orwhere('nama', 'like', '%'.$search.'%')
-                    ->orwhere('spesifikasi', 'like', '%'.$search.'%');
-            })
+                    ->orWhere('nama', 'like', '%'.$search.'%')
+                    ->orWhere('spesifikasi', 'like', '%'.$search.'%');
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+        $datas = $query
             ->orderBy('item_cd', 'asc')
             ->skip($start)
             ->take($length)
             ->get();
 
-        $count = DB::table('tb_master_po')
-            ->where(function ($q) use ($search) {
-                $q
-                    ->where('item_cd', 'like', '%'.$search.'%')
-                    ->orwhere('nama', 'like', '%'.$search.'%')
-                    ->orwhere('spesifikasi', 'like', '%'.$search.'%');
-            })
-            ->count();
-
         return [
             'draw' => $draw,
-            'recordsTotal' => $count,
-            'recordsFiltered' => $count,
-            'data' => $Datas,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $datas,
         ];
     }
 
     public function addMasterItem(Request $request)
     {
-        // dd($request->all());
-        $cek = DB::table('tb_master_po')
-            ->select('item_cd')
-            ->where('item_cd', $request->tmpo_itemCd)
-            ->count();
-
-        if ($cek <= 0) {
-            $idMasterPO = Str::uuid();
-            $ins_masterPO = MasterPOModel::create([
-                'id_master_po' => $idMasterPO,
-                'item_cd' => $request->tmpo_itemCd,
-                'nama' => $request->tmpo_nama,
-                'spesifikasi' => $request->tmpo_spesifikasi,
-                'satuan' => $request->tmpo_uom,
-                'harga' => $request->tmpo_harga,
-            ]);
-
+        if (! in_array($request->user()->role, ['Administrator'])) {
             return [
-                'message' => 'Tambah data Master PO Berhasil .',
-                'success' => true,
-            ];
-        } else {
-            return [
-                'message' => 'Item Cd sudah ada .',
+                'message' => 'Akses ditolak.',
                 'success' => false,
             ];
         }
+
+        $itemCd = Str::upper(trim((string) $request->tmpo_itemCd));
+        if ($itemCd === '') {
+            return [
+                'message' => 'Item Cd wajib diisi.',
+                'success' => false,
+            ];
+        }
+
+        $cek = DB::table('tb_master_po')
+            ->where('item_cd', $itemCd)
+            ->exists();
+
+        if ($cek) {
+            return [
+                'message' => 'Item Cd sudah ada.',
+                'success' => false,
+            ];
+        }
+
+        $harga = (int) str_replace([',', '.'], '', (string) $request->tmpo_harga);
+
+        MasterPOModel::create([
+            'id_master_po' => (string) Str::uuid(),
+            'item_cd' => $itemCd,
+            'nama' => $request->tmpo_nama,
+            'spesifikasi' => $request->tmpo_spesifikasi,
+            'satuan' => $request->tmpo_uom,
+            'harga' => $harga,
+        ]);
+
+        return [
+            'message' => 'Tambah data Master PO berhasil.',
+            'success' => true,
+        ];
     }
 
     public function edtMasterItem(Request $request)
     {
-        // dd($request->all());
-        $findid = MasterPOModel::find($request->empo_id);
-
         if (! in_array($request->user()->role, ['Administrator'])) {
             return [
-                'message' => 'Edit gagal, Level tidak diperbolehkan .',
+                'message' => 'Edit gagal, level tidak diperbolehkan.',
                 'success' => false,
             ];
-        } else {
-            $findid->nama = $request->empo_nama;
-            $findid->spesifikasi = $request->empo_spesifikasi;
-            $findid->harga = $request->empo_harga;
-            $findid->satuan = $request->empo_satuan;
+        }
 
-            $findid->save();
-
+        $findid = MasterPOModel::find($request->empo_id);
+        if (! $findid) {
             return [
-                'message' => 'Edit Master PO Berhasil .',
-                'success' => true,
+                'message' => 'Data item tidak ditemukan.',
+                'success' => false,
             ];
         }
+
+        $hargaRaw = $request->empo_harga !== null && $request->empo_harga !== ''
+            ? $request->empo_harga
+            : $request->empo_harga1;
+        $harga = (int) str_replace([',', '.'], '', (string) $hargaRaw);
+
+        $findid->nama = $request->empo_nama;
+        $findid->spesifikasi = $request->empo_spesifikasi;
+        $findid->harga = $harga;
+        $findid->satuan = $request->empo_satuan;
+
+        $findid->save();
+
+        return [
+            'message' => 'Edit Master PO berhasil.',
+            'success' => true,
+        ];
     }
 
     public function listAddPo(Request $request)
     {
-        $draw = $request->input('draw');
-        $search = $request->input('search')['value'];
-        $start = (int) $request->input('start');
-        $length = (int) $request->input('length');
+        $draw = (int) $request->input('draw', 0);
+        $search = (string) $request->input('search.value', '');
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $po_no = (string) $request->input('no_po', '');
 
-        $po_no = $request->no_po;
+        $baseQuery = DB::table('tb_po')->where('nomor_po', $po_no);
+        $recordsTotal = (clone $baseQuery)->count();
 
-        $Datas = DB::table('tb_po')->where('nomor_po', $po_no)
-            ->where(function ($q) use ($search) {
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
                 $q
                     ->where('item_cd', 'like', '%'.$search.'%')
-                    ->orwhere('nomor_po', 'like', '%'.$search.'%')
-                    ->orwhere('nama', 'like', '%'.$search.'%')
-                    ->orwhere('spesifikasi', 'like', '%'.$search.'%');
-            })
+                    ->orWhere('nomor_po', 'like', '%'.$search.'%')
+                    ->orWhere('nama', 'like', '%'.$search.'%')
+                    ->orWhere('spesifikasi', 'like', '%'.$search.'%');
+            });
+        }
+
+        $recordsFiltered = (clone $baseQuery)->count();
+        $datas = $baseQuery
             ->orderBy('updated_at', 'desc')
             ->skip($start)
             ->take($length)
             ->get();
 
-        $count = DB::table('tb_po')->where('nomor_po', $po_no)
-            ->where(function ($q) use ($search) {
-                $q
-                    ->where('item_cd', 'like', '%'.$search.'%')
-                    ->orwhere('nomor_po', 'like', '%'.$search.'%')
-                    ->orwhere('nama', 'like', '%'.$search.'%')
-                    ->orwhere('spesifikasi', 'like', '%'.$search.'%');
-            })
-            ->count();
-
         return [
             'draw' => $draw,
-            'recordsTotal' => $count,
-            'recordsFiltered' => $count,
-            'data' => $Datas,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $datas,
         ];
     }
 
     public function getDataMasterItem($itemCd)
     {
-        // dd($itemCd);
-        $getDatas = DB::table('tb_master_po')->where('item_cd', $itemCd)->first();
+        $getDatas = DB::table('tb_master_po')->where('item_cd', Str::upper(trim($itemCd)))->first();
 
         if (! $getDatas) {
             return [
                 'success' => false,
-                'message' => 'Item Cd tidak ada .',
-            ];
-        } else {
-            return [
-                'success' => true,
-                'datas' => $getDatas,
+                'message' => 'Item Cd tidak ada.',
             ];
         }
+
+        return [
+            'success' => true,
+            'datas' => $getDatas,
+        ];
     }
 
     public function addPo(Request $request)
     {
-        // dd($request->all());
         if (! in_array($request->user()->role, ['Administrator'])) {
             return [
                 'success' => false,
-                'message' => 'Insert data gagal .',
-            ];
-        } else {
-
-            $harga = str_replace(',', '', $request->tdpo_harga);
-            $ins = POModel::create([
-                'id_po' => str::uuid(),
-                'tgl_po' => date('Y-m-d'),
-                'nomor_po' => $request->tdpo_nopo,
-                'item_cd' => strtoupper($request->tdpo_itemCd), // Ubah ke huruf besar
-                'nama' => $request->tdpo_nama,
-                'spesifikasi' => $request->tdpo_spesifikasi,
-                'qty' => $request->tdpo_qty,
-                'satuan' => $request->tdpo_satuan,
-                'harga' => $harga,
-                'nouki' => $request->tdpo_nouki,
-                'status_po' => 'Open',
-            ]);
-
-            return [
-                'success' => true,
-                'message' => 'Insert data berhasil .',
+                'message' => 'Insert data gagal, akses ditolak.',
             ];
         }
+
+        $harga = (int) str_replace(',', '', (string) $request->tdpo_harga);
+        $qty = (float) $request->tdpo_qty;
+        if ($qty <= 0) {
+            return [
+                'success' => false,
+                'message' => 'Qty harus lebih besar dari 0.',
+            ];
+        }
+
+        POModel::create([
+            'id_po' => (string) Str::uuid(),
+            'tgl_po' => date('Y-m-d'),
+            'nomor_po' => trim((string) $request->tdpo_nopo),
+            'item_cd' => Str::upper(trim((string) $request->tdpo_itemCd)),
+            'nama' => $request->tdpo_nama,
+            'spesifikasi' => $request->tdpo_spesifikasi,
+            'qty' => $qty,
+            'satuan' => $request->tdpo_satuan,
+            'harga' => $harga,
+            'nouki' => $request->tdpo_nouki,
+            'status_po' => 'Open',
+        ]);
+
+        return [
+            'success' => true,
+            'message' => 'Insert data berhasil.',
+        ];
     }
 
     public function listPoOpen(Request $request)
     {
-        $draw = $request->input('draw');
-        $search = $request->input('search')['value'];
-        $start = (int) $request->input('start');
-        $length = (int) $request->input('length');
+        $draw = (int) $request->input('draw', 0);
+        $search = (string) $request->input('search.value', '');
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
 
-        $statusPO = $request->statusPO;
-        $f_tgl = $request->f_tgl;
+        $statusPO = in_array($request->input('statusPO'), ['Open', 'Closed'], true)
+            ? $request->input('statusPO')
+            : 'Open';
+        $f_tgl = $request->input('f_tgl');
 
-        if ($statusPO == 'Open' && $f_tgl == null) {
-            $tgl = '';
-            $asc = 'order by nouki asc';
-        } elseif ($statusPO == 'Open' && $f_tgl != null) {
-            $tgl = "where a.nouki <='$f_tgl'";
-            $asc = 'order by a.nouki asc';
-        } elseif ($statusPO == 'Closed' && $f_tgl == null) {
-            $tgl = '';
-            $asc = 'order by a.nouki desc';
-        } elseif ($statusPO == 'Closed' && $f_tgl != null) {
-            $tgl = "where b.tgl_kirim ='$f_tgl'";
-            $asc = 'order by a.nouki desc';
+        $poOutSub = DB::table('tb_po_out')
+            ->select(
+                'id_po',
+                DB::raw('SUM(qty_out) as qty_out'),
+                DB::raw('MAX(tgl_kirim) as tgl_kirim')
+            )
+            ->groupBy('id_po');
+
+        $stockSub = DB::table('v_stock')->select('item_cd', 'stock');
+        $anggotaSub = DB::table('tb_anggota')->select('nama', 'chat_id');
+
+        $query = DB::table('tb_po as a')
+            ->leftJoinSub($poOutSub, 'b', 'a.id_po', '=', 'b.id_po')
+            ->leftJoinSub($stockSub, 'c', 'a.item_cd', '=', 'c.item_cd')
+            ->leftJoinSub($anggotaSub, 'd', 'a.send_to', '=', 'd.chat_id')
+            ->where('a.status_po', $statusPO)
+            ->select(
+                'a.*',
+                DB::raw('COALESCE(b.qty_out, 0) as qty_out'),
+                DB::raw('(a.qty - COALESCE(b.qty_out, 0)) as temp_plan'),
+                DB::raw('(a.qty * a.harga) as total'),
+                'b.tgl_kirim',
+                DB::raw('COALESCE(c.stock, 0) as stock'),
+                'd.nama as chat_name'
+            );
+
+        if (! empty($f_tgl)) {
+            if ($statusPO === 'Open') {
+                $query->where('a.nouki', '<=', $f_tgl);
+            } else {
+                $query->where('b.tgl_kirim', '=', $f_tgl);
+            }
         }
-        // dd($tgl);
-        $Datas = DB::select("SELECT a.*, b.qty_out, a.qty - b.qty_out as temp_plan, a.qty * a.harga as total, b.tgl_kirim, c.stock, d.nama as chat_name FROM
-        (select * FROM tb_po where status_po = '$statusPO' )a 
-        left join
-        (select id_po, SUM(qty_out)as qty_out, tgl_kirim FROM tb_po_out group by id_po, tgl_kirim)b on a.id_po = b.id_po
-        left join
-        (select * from v_stock)c on a.item_cd = c.item_cd
-        left join
-        (select nama, chat_id from tb_anggota)d on a.send_to = d.chat_id
-        $tgl and (a.item_cd like '%$search%' or a.nomor_po like '%$search%') $asc LIMIT $length OFFSET $start");
 
-        $co = DB::select("SELECT a.*, b.qty_out, a.qty - b.qty_out as temp_plan, a.qty * a.harga as total, b.tgl_kirim, c.stock, d.nama as chat_name FROM
-        (select * FROM tb_po where status_po = '$statusPO')a 
-        left join
-        (select id_po, SUM(qty_out)as qty_out, tgl_kirim FROM tb_po_out group by id_po, tgl_kirim)b on a.id_po = b.id_po
-        left join
-        (select * from v_stock)c on a.item_cd = c.item_cd
-        left join
-        (select nama, chat_id from tb_anggota)d on a.send_to = d.chat_id $tgl");
-        $count = count($co);
+        $recordsTotal = (clone $query)->count();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q
+                    ->where('a.item_cd', 'like', '%'.$search.'%')
+                    ->orWhere('a.nomor_po', 'like', '%'.$search.'%')
+                    ->orWhere('a.nama', 'like', '%'.$search.'%');
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $direction = $statusPO === 'Open' ? 'asc' : 'desc';
+        $datas = $query
+            ->orderBy('a.nouki', $direction)
+            ->skip($start)
+            ->take($length)
+            ->get();
 
         return [
             'draw' => $draw,
-            'recordsTotal' => $count,
-            'recordsFiltered' => $count,
-            'data' => $Datas,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $datas,
         ];
     }
 
-    public function getNoDokumen(Request $request)
+    public function getNoDokumen()
     {
-        // Ambil nomor terakhir dari kolom po_nomor
         $lastDokNomor = POOutModel::orderBy('no_dokumen', 'desc')->value('no_dokumen');
 
-        // Ambil bulan dan tahun saat ini
         $bulan = date('m');
         $tahun = date('Y');
 
-        // Parse nomor terakhir (jika ada) dan increment
         if ($lastDokNomor) {
-            // Ambil tahun dari nomor terakhir (asumsi format: 0002122024)
-            $lastYear = substr($lastDokNomor, 0, 4);
-
+            $lastYear = substr((string) $lastDokNomor, 0, 4);
             if ($lastYear == $tahun) {
-                // Tahun sama, ambil angka terakhir dan increment
-                $lastNumber = (int) substr($lastDokNomor, -3);
+                $lastNumber = (int) substr((string) $lastDokNomor, -3);
                 $nextNumber = $lastNumber + 1;
             } else {
-                // Tahun berbeda, reset nomor ke 1
                 $nextNumber = 1;
             }
         } else {
-            // Jika belum ada nomor terakhir, mulai dari 1
             $nextNumber = 1;
         }
 
-        // Format nomor baru menjadi 3 angka
-        $formattedNumber = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
-
-        // Gabungkan menjadi nomor PO baru
-        // $newDokNomor = $formattedNumber . $bulan . $tahun;
+        $formattedNumber = str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
         $newDokNomor = $tahun.$bulan.$formattedNumber;
 
-        // Return data ke client
         return response()->json([
             'success' => true,
             'last_dok_nomor' => $lastDokNomor,
@@ -296,30 +329,60 @@ class B2BController extends Controller
 
     public function updKirimPo(Request $request)
     {
-        // dd($request->all());
-
-        // Mengambil array selectedIDs yang dikirim melalui AJAX
-        $selectedIDs = $request->input('selectedIDs');
-        $noDokumen = $request->noDokumen;
-        // Cek jika selectedIDs ada dan berisi data
-        if (! $selectedIDs || count($selectedIDs) === 0) {
-            return response()->json(['success' => false, 'message' => 'Tidak ada data yang dipilih']);
+        if (! in_array($request->user()->role, ['Administrator'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak.',
+            ], 403);
         }
 
-        // Proses setiap item dalam selectedIDs
-        foreach ($selectedIDs as $item) {
-            $id_po = $item['id'];
-            $plan_qty = $item['plan_qty'];
-            $sisa = $item['sisa'];
+        $selectedIDs = $request->input('selectedIDs');
+        $noDokumen = trim((string) $request->input('noDokumen'));
 
-            // Ambil data dari tb_po berdasarkan id_po
-            $poData = \DB::table('tb_po')->where('id_po', $id_po)->first();
+        if ($noDokumen === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor dokumen wajib diisi.',
+            ]);
+        }
 
-            // Cek jika data ditemukan
-            if ($poData) {
-                // Insert data ke tb_po_out
-                $ins = POOutModel::create([
-                    'id_po_out' => str::uuid(),
+        if (! is_array($selectedIDs) || count($selectedIDs) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada data yang dipilih.',
+            ]);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            foreach ($selectedIDs as $item) {
+                $id_po = $item['id'] ?? null;
+                $plan_qty = (float) ($item['plan_qty'] ?? 0);
+
+                if (! $id_po || $plan_qty <= 0) {
+                    continue;
+                }
+
+                $poData = DB::table('tb_po')->where('id_po', $id_po)->first();
+                if (! $poData) {
+                    continue;
+                }
+
+                $alreadyOut = (float) DB::table('tb_po_out')->where('id_po', $id_po)->sum('qty_out');
+                $sisa = (float) $poData->qty - ($alreadyOut + $plan_qty);
+
+                if ($sisa < 0) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Plan qty melebihi sisa PO untuk item '.$poData->item_cd.'.',
+                    ]);
+                }
+
+                POOutModel::create([
+                    'id_po_out' => (string) Str::uuid(),
                     'id_po' => $poData->id_po,
                     'tgl_po' => $poData->tgl_po,
                     'nomor_po' => $poData->nomor_po,
@@ -327,7 +390,7 @@ class B2BController extends Controller
                     'nama' => $poData->nama,
                     'spesifikasi' => $poData->spesifikasi,
                     'qty_in' => $poData->qty,
-                    'qty_out' => $plan_qty, // Gunakan plan_qty yang diterima
+                    'qty_out' => $plan_qty,
                     'satuan' => $poData->satuan,
                     'harga' => $poData->harga,
                     'total' => $plan_qty * $poData->harga,
@@ -336,111 +399,145 @@ class B2BController extends Controller
                     'tgl_kirim' => date('Y-m-d'),
                 ]);
 
-                // Jika sisa = 0, update status pada tb_po
-                if ($sisa == 0) {
+                if ($sisa <= 0) {
                     POModel::where('id_po', $id_po)->update([
-                        'status_po' => 'Closed', // Update status menjadi 'closed' atau sesuai kebutuhan
+                        'status_po' => 'Closed',
                     ]);
                 }
             }
-        }
 
-        return response()->json(['success' => true, 'message' => 'Data berhasil dikirim']);
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Data berhasil dikirim.',
+            ]);
+        } catch (\Throwable $th) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses pengiriman: '.$th->getMessage(),
+            ], 500);
+        }
     }
 
     public function krmPoTelegram(Request $request)
     {
-        // dd($request->all());
-        $data = $request->all();
+        if (! in_array($request->user()->role, ['Administrator'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
 
-        // mapping plan_qty berdasarkan id_po
-        $plan_qtys = array_column($data['selectedIDs'], 'plan_qty', 'id');
+        $selectedIDs = $request->input('selectedIDs', []);
+        if (! is_array($selectedIDs) || count($selectedIDs) === 0) {
+            return response()->json([
+                'message' => 'Tidak ada data yang dipilih.',
+                'success' => false,
+            ]);
+        }
 
-        // ambil id_po saja untuk query
-        $id_pos = array_keys($plan_qtys);
-
-        $chatId = $request->chatId;
-
-        $datas = DB::table('tb_po')->whereIn('id_po', $id_pos)->get();
-
-        $pesan = ''; // string kosong untuk menampung semua baris
-
+        $chatId = $request->input('chatId');
         if (empty($chatId)) {
             return response()->json([
-                'message' => "Transaksi berhasil ! \nChat ID tidak tersedia untuk anggota ini.",
-                'success' => true,
+                'message' => 'Chat ID tidak tersedia untuk anggota ini.',
+                'success' => false,
             ]);
-        } else {
+        }
 
-            try {
-                DB::beginTransaction();
+        if (empty($this->botToken)) {
+            return response()->json([
+                'message' => 'Token bot Telegram belum dikonfigurasi.',
+                'success' => false,
+            ]);
+        }
 
-                $updKrmPo = POModel::whereIn('id_po', $id_pos)->update([
-                    'send_to' => $chatId,
-                ]);
+        $plan_qtys = array_column($selectedIDs, 'plan_qty', 'id');
+        $id_pos = array_keys($plan_qtys);
+        $datas = DB::table('tb_po')->whereIn('id_po', $id_pos)->get();
 
-                $url = "https://api.telegram.org/bot{$this->botToken}/sendMessage";
+        $pesan = '';
+        foreach ($datas as $item) {
+            $qty = $plan_qtys[$item->id_po] ?? 0;
+            $pesan .= '✅ '.e($item->nama).' '.e($item->spesifikasi).'  '.$qty.' '.e($item->satuan).'  '.e($item->nouki)."\n";
+        }
 
-                foreach ($datas as $item) {
-                    $qty = $plan_qtys[$item->id_po] ?? 0;
-                    $pesan .= '✅ '.$item->nama.' '.$item->spesifikasi.'  '.$qty.' '.$item->satuan.'  '.$item->nouki."\n";
-                }
+        try {
+            DB::beginTransaction();
 
-                Http::post($url, [
-                    'chat_id' => $chatId,
-                    'text' => $pesan,
-                    'parse_mode' => 'HTML',
-                ]);
+            POModel::whereIn('id_po', $id_pos)->update([
+                'send_to' => $chatId,
+            ]);
 
-                DB::commit();
+            $url = "https://api.telegram.org/bot{$this->botToken}/sendMessage";
+            $response = Http::timeout(15)->post($url, [
+                'chat_id' => $chatId,
+                'text' => $pesan,
+                'parse_mode' => 'HTML',
+            ]);
 
-                return response()->json([
-                    'message' => 'Transaksi berhasil!',
-                    'success' => true,
-                ]);
-            } catch (\Throwable $th) {
-                // throw $th;
+            if (! $response->successful()) {
                 DB::rollBack();
 
-                return response()->json(['message' => "Transaksi gagal ! \n".$th->getMessage(), 'success' => false]);
+                return response()->json([
+                    'message' => 'Gagal mengirim pesan Telegram.',
+                    'success' => false,
+                ]);
             }
 
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Pesan Telegram berhasil dikirim.',
+                'success' => true,
+            ]);
+        } catch (\Throwable $th) {
+            DB::rollBack();
+
+            return response()->json([
+                'message' => 'Transaksi gagal: '.$th->getMessage(),
+                'success' => false,
+            ]);
         }
     }
 
     public function listInvSj(Request $request)
     {
-        $draw = $request->input('draw');
-        $search = $request->input('search')['value'];
-        $start = (int) $request->input('start');
-        $length = (int) $request->input('length');
+        $draw = (int) $request->input('draw', 0);
+        $search = (string) $request->input('search.value', '');
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
 
-$Datas = POOutModel::select('tgl_kirim','no_dokumen')
-        ->where(function ($q) use ($search) {
-            $q
-                ->where('tgl_kirim', 'like', '%' . $search . '%')
-                ->orwhere('no_dokumen', 'like', '%' . $search . '%');
-        })
-        ->groupBy('no_dokumen', 'tgl_kirim')
-        ->orderBy('no_dokumen', 'desc')
-        ->skip($start)
-        ->take($length)
-        ->get();
+        $recordsTotal = POOutModel::select('no_dokumen', 'tgl_kirim')
+            ->groupBy('no_dokumen', 'tgl_kirim')
+            ->get()
+            ->count();
 
-        $count = POOutModel::selectRaw('COUNT(*) as total')
-        ->where(function ($q) use ($search) {
-            $q->where('tgl_kirim', 'like', '%' . $search . '%')
-              ->orWhere('no_dokumen', 'like', '%' . $search . '%');
-        })
-        ->groupBy('no_dokumen', 'tgl_kirim')
-        ->get()
-        ->count();
+        $query = POOutModel::select('tgl_kirim', 'no_dokumen')
+            ->groupBy('no_dokumen', 'tgl_kirim');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q
+                    ->where('tgl_kirim', 'like', '%'.$search.'%')
+                    ->orWhere('no_dokumen', 'like', '%'.$search.'%');
+            });
+        }
+
+        $recordsFiltered = (clone $query)->get()->count();
+        $datas = $query
+            ->orderBy('no_dokumen', 'desc')
+            ->skip($start)
+            ->take($length)
+            ->get();
 
         return [
             'draw' => $draw,
-            'recordsTotal' => $count,
-            'recordsFiltered' => $count,
-            'data' => $Datas,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $datas,
         ];
     }
 }

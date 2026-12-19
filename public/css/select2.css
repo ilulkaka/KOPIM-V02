@@ -1,5 +1,39 @@
-/* file CSS Select2 */
-@import url("https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css");
+/* Select2 styling aligned with AdminLTE 3 / Bootstrap 4 */
+.select2-container .select2-selection--single {
+    height: calc(2.25rem + 2px) !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    padding: 0.25rem 0.5rem;
+    display: flex;
+    align-items: center;
+}
 
-/* file CSS Select2 dengan tema Bootstrap 5 */
-@import url("https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css");
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: calc(2.25rem) !important;
+}
+
+.select2-container--default .select2-selection--multiple {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    min-height: calc(2.25rem + 2px) !important;
+    padding: 0.2rem 0.35rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: #0f766e !important;
+    border-color: #0f766e !important;
+    color: #ffffff !important;
+    border-radius: 0.3rem;
+    padding: 2px 8px;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: #ccfbf1 !important;
+    margin-right: 5px;
+}
+
+.select2-dropdown {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+}

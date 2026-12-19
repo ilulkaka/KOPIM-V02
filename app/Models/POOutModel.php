@@ -12,6 +12,8 @@ class POOutModel extends Model
 
     public $incrementing = false;
 
+    protected $keyType = 'string';
+
     protected $fillable = [
         'id_po_out',
         'id_po',

@@ -1,155 +1,134 @@
 @extends('layouts.app')
 @section('plugins.Datatables', true)
 @section('plugins.Select2', true)
-{{-- @extends('adminlte::page') --}}
 
-@section('title', 'Delivery List')
+@section('title', 'Delivery List / PO Open')
 
 @section('content_header')
-    <h3>Delivery List</h3>
+    <div>
+        <h1 class="m-0">PO Open &amp; Delivery List</h1>
+        <p class="kopim-subtitle mb-0">Kelola pengiriman PO, cetak Invoice &amp; Surat Jalan, serta kirim notifikasi Telegram</p>
+    </div>
 @endsection
 
-@section('content')
-
+@section('content_body')
     <div class="row">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-content">
-                    <div class="card-header bg-secondary">
-                        <i class="fas fa-shopping-cart float-left"> </i>
-                        <h3 class="card-title" style="font-weight: bold; margin-left:1%"> List PO
-                        </h3>
-                    </div>
+        <div class="col-12">
+            <div class="card card-primary card-outline">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-truck-loading mr-2 text-teal"></i>List Purchase Order</h3>
+                </div>
 
-                    <div class="card-body">
-                        <div class="row align-items-end g-3">
-
-                            <!-- Nomor Dokumen -->
-                            <div class="col-md-3">
-                                <strong id="lastNumber">
-                                    No Terakhir hari ini :
-                                    <b class="text-danger">last number</b>
-                                </strong>
-
-                                <input type="text" name="l_noDok" id="l_noDok" class="form-control mt-1"
-                                    placeholder="Nomor Dokumen">
-
-                                <input type="hidden" id="l_getNoDok" name="l_getNoDok">
-                            </div>
-
-                            <!-- Ambil Nomor -->
-                            <div class="col-md-2">
-                                <button class="btn btn-primary w-100 btn-flat" id="btn_ambilNomor">
-                                    <i class="fas fa-hashtag"></i> Ambil Nomor
-                                </button>
-                            </div>
-
-                            <!-- Cetak Dokumen -->
-                            <div class="col-md-2">
-                                <button class="btn btn-danger w-100 btn-flat" id="btn_cetak">
-                                    <i class="fas fa-print"></i> Cetak Dokumen
-                                </button>
-                            </div>
-
-                            <!-- PEMISAH -->
-                            <div class="col-md-2 d-none d-md-flex justify-content-center">
-                                <div class="vertical-divider"></div>
-                            </div>
-
-                            <!-- Filter -->
-                            <div class="col-md-2">
-                                <div class="row g-1">
-                                    {{-- <div class="col-8">
-                                        <input type="date" name="l_tgl" id="l_tgl" class="form-control">
-                                    </div> --}}
-                                    <div class="col-12">
-                                        <select name="l_statusPO" id="l_statusPO" class="form-control">
-                                            <option value="Open">Open</option>
-                                            <option value="Closed">Closed</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-
-
-                            <!-- Reload -->
-                            <div class="col-md-1">
-                                <button class="btn btn-primary w-100 btn-flat" id="btn_reload">
-                                    <i class="fas fa-sync-alt"></i>
-                                </button>
-                            </div>
-
+                <div class="card-body border-bottom bg-light">
+                    <div class="row align-items-end">
+                        <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                            <label class="form-label-strong mb-1" for="l_noDok">
+                                <i class="fas fa-file-alt"></i> Nomor Dokumen
+                            </label>
+                            <input type="text" name="l_noDok" id="l_noDok" class="form-control"
+                                placeholder="Klik Ambil Nomor">
+                            <input type="hidden" id="l_getNoDok" name="l_getNoDok">
+                            <small id="lastNumber" class="text-muted d-block mt-1">No terakhir: -</small>
                         </div>
-                    </div>
-                    <div class="modal-body">
-                        <div class="card-body table-responsive p-0">
-                            <table class="table table-bordered table-striped table-hover text-nowrap table-sm"
-                                width="100%" id="tb_list_po_open">
-                                <thead>
-                                    <tr>
-                                        <th>Id</th>
-                                        <th style="width: min-content;"><input type="checkbox" id="selectAll"></th>
-                                        <th>PO No</th>
-                                        <th>Item Cd</th>
-                                        <th>Nama</th>
-                                        <th>Spesifikasi</th>
-                                        <th>Qty In</th>
-                                        <th>Qty Out</th>
-                                        <th>Plan Qty</th>
-                                        <th>Stock</th>
-                                        <th>Satuan</th>
-                                        <th>Harga</th>
-                                        <th>Total</th>
-                                        <th>Nouki</th>
-                                        <th>Status Send</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                            </table>
-                        </div>
-                    </div>
 
-                    <div class="card-footer d-flex align-items-center">
-
-                        <!-- KIRI -->
-                        <button type="button" class="btn btn-primary btn-flat" id="btn_proKirim" name="btn_proKirim">
-                            <u style="color: white">Proses Kirim</u>
-                        </button>
-
-                        <!-- SPACER -->
-                        <div class="ml-auto d-flex align-items-center gap-2">
-                            <select class="form-control select2" name="select_chat_id" id="select_chat_id"
-                                style="width: 200px;">
-                                <option value="">Select Nama...</option>
-                                @foreach ($chat_id as $c)
-                                    <option value="{{ $c->chat_id }}">{{ $c->nama }}</option>
-                                @endforeach
-                            </select>
-
-                            <button type="button" class="btn btn-primary btn-flat" id="btn_send_telegram"
-                                name="btn_send_telegram">
-                                <u style="color: white">Send Telegram</u>
+                        <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                            <button type="button" class="btn btn-primary btn-block" id="btn_ambilNomor">
+                                <i class="fas fa-hashtag mr-1"></i> Ambil Nomor
                             </button>
                         </div>
 
+                        <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                            <button type="button" class="btn btn-danger btn-block" id="btn_cetak">
+                                <i class="fas fa-print mr-1"></i> Cetak Dokumen
+                            </button>
+                        </div>
+
+                        <div class="col-md-1 d-none d-md-flex justify-content-center align-items-center">
+                            <div class="vertical-divider"></div>
+                        </div>
+
+                        <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                            <label class="form-label-strong mb-1" for="l_statusPO">
+                                <i class="fas fa-filter"></i> Status PO
+                            </label>
+                            <select name="l_statusPO" id="l_statusPO" class="form-control">
+                                <option value="Open">Open</option>
+                                <option value="Closed">Closed</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12">
+                            <label class="form-label-strong mb-1" for="l_tgl">
+                                <i class="fas fa-calendar"></i> Filter Tanggal
+                            </label>
+                            <div class="input-group">
+                                <input type="date" name="l_tgl" id="l_tgl" class="form-control">
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-primary" id="btn_reload" title="Muat Ulang">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                </div>
 
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped table-hover text-nowrap table-sm w-100"
+                            id="tb_list_po_open">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th class="text-center"><input type="checkbox" id="selectAll"></th>
+                                    <th>PO No</th>
+                                    <th>Item Cd</th>
+                                    <th>Nama</th>
+                                    <th>Spesifikasi</th>
+                                    <th>Qty In</th>
+                                    <th>Qty Out</th>
+                                    <th>Plan Qty</th>
+                                    <th>Stock</th>
+                                    <th>Satuan</th>
+                                    <th>Harga</th>
+                                    <th>Total</th>
+                                    <th>Nouki</th>
+                                    <th>Status Send</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                </div>
 
+                <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <button type="button" class="btn btn-primary" id="btn_proKirim" name="btn_proKirim">
+                        <i class="fas fa-paper-plane mr-1"></i> Proses Kirim
+                    </button>
 
+                    <div class="d-flex flex-wrap align-items-center gap-2 ml-auto">
+                        <select class="form-control select2" name="select_chat_id" id="select_chat_id"
+                            style="width: 220px;">
+                            <option value="">Pilih Penerima Telegram...</option>
+                            @foreach ($chat_id as $c)
+                                <option value="{{ $c->chat_id }}">{{ $c->nama }}</option>
+                            @endforeach
+                        </select>
+
+                        <button type="button" class="btn btn-info" id="btn_send_telegram" name="btn_send_telegram">
+                            <i class="fab fa-telegram-plane mr-1"></i> Send Telegram
+                        </button>
+                    </div>
                 </div>
             </div>
-
         </div>
     </div>
-
 @endsection
 
-{{-- Push extra CSS --}}
 @push('css')
     <link href="{{ asset('css/select2.css') }}" rel="stylesheet">
 @endpush
 
-{{-- Push extra scripts --}}
 @push('js')
     <script src="{{ asset('js/po_open.js') }}"></script>
 @endpush

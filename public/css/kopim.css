@@ -1,0 +1,436 @@
+/* KOPIM Theme Stylesheet */
+:root {
+    --kopim-primary: #0f766e;
+    --kopim-primary-dark: #115e59;
+    --kopim-primary-light: #14b8a6;
+    --kopim-primary-soft: #f0fdfa;
+    --kopim-accent: #16a34a;
+    --kopim-gold: #d97706;
+    --kopim-surface: #ffffff;
+    --kopim-bg: #f1f5f9;
+    --kopim-border: #e2e8f0;
+    --kopim-text: #0f172a;
+    --kopim-muted: #64748b;
+    --kopim-radius: 0.75rem;
+    --kopim-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    --kopim-shadow-hover: 0 8px 26px rgba(15, 23, 42, 0.1);
+}
+
+body.kopim-theme {
+    background-color: var(--kopim-bg);
+    color: var(--kopim-text);
+    font-family: "Source Sans Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.content-wrapper {
+    background-color: var(--kopim-bg);
+}
+
+/* Navbar */
+.kopim-navbar {
+    border-bottom: 1px solid var(--kopim-border) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+/* Sidebar */
+.kopim-sidebar {
+    background: linear-gradient(180deg, #0b2f2c 0%, #0f3f3a 55%, #0c2e2b 100%) !important;
+}
+
+.kopim-brand {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+}
+
+.kopim-brand .brand-image {
+    background: #ffffff;
+    padding: 2px;
+}
+
+.kopim-sidebar .nav-header {
+    color: rgba(204, 251, 241, 0.65) !important;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 0.9rem 1rem 0.35rem;
+}
+
+.kopim-sidebar .nav-sidebar .nav-link {
+    border-radius: 0.5rem;
+    margin: 2px 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kopim-sidebar .nav-sidebar .nav-link.active {
+    background: linear-gradient(90deg, #0f766e, #14b8a6) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(20, 184, 166, 0.25);
+}
+
+.kopim-sidebar .nav-sidebar .nav-link:not(.active):hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Content Header */
+.content-header {
+    padding: 1rem 0.75rem 0.75rem;
+}
+
+.content-header h1,
+.content-header h3 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--kopim-text);
+    margin: 0;
+}
+
+.content-header .kopim-subtitle {
+    color: var(--kopim-muted);
+    font-size: 0.875rem;
+    margin-top: 0.15rem;
+}
+
+/* Cards */
+.card {
+    border: 1px solid var(--kopim-border);
+    border-radius: var(--kopim-radius);
+    box-shadow: var(--kopim-shadow);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+
+.card-header {
+    background-color: var(--kopim-surface);
+    border-bottom: 1px solid var(--kopim-border);
+    padding: 0.9rem 1.25rem;
+}
+
+.card-header.bg-primary,
+.card-primary:not(.card-outline) > .card-header {
+    background: linear-gradient(135deg, var(--kopim-primary) 0%, #0d9488 100%) !important;
+    color: #ffffff;
+    border-bottom: none;
+}
+
+.card-header.bg-secondary {
+    background: linear-gradient(135deg, #334155 0%, #475569 100%) !important;
+    color: #ffffff;
+    border-bottom: none;
+}
+
+.card-header.bg-info,
+.card-info:not(.card-outline) > .card-header {
+    background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%) !important;
+    color: #ffffff;
+    border-bottom: none;
+}
+
+.card-primary.card-outline {
+    border-top: 3px solid var(--kopim-primary);
+}
+
+.card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    float: none;
+}
+
+.card-footer {
+    background-color: #f8fafc;
+    border-top: 1px solid var(--kopim-border);
+    padding: 0.85rem 1.25rem;
+}
+
+/* Welcome Banner & Dashboard Stat Cards */
+.kopim-hero {
+    background: linear-gradient(125deg, #0f766e 0%, #0d9488 55%, #15803d 100%);
+    color: #ffffff;
+    border-radius: var(--kopim-radius);
+    padding: 1.75rem 2rem;
+    box-shadow: 0 10px 26px rgba(15, 118, 110, 0.22);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+
+.kopim-hero::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+
+.kopim-stat-card {
+    background: var(--kopim-surface);
+    border: 1px solid var(--kopim-border);
+    border-radius: var(--kopim-radius);
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--kopim-shadow);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    height: 100%;
+}
+
+.kopim-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--kopim-shadow-hover);
+}
+
+.kopim-stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.kopim-stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--kopim-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.15rem;
+}
+
+.kopim-stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--kopim-text);
+    line-height: 1.2;
+}
+
+.kopim-quick-link {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.15rem;
+    background: var(--kopim-surface);
+    border: 1px solid var(--kopim-border);
+    border-radius: 0.7rem;
+    color: var(--kopim-text) !important;
+    text-decoration: none !important;
+    transition: all 0.15s ease;
+    height: 100%;
+}
+
+.kopim-quick-link:hover {
+    border-color: var(--kopim-primary-light);
+    background: var(--kopim-primary-soft);
+    transform: translateY(-2px);
+    box-shadow: var(--kopim-shadow);
+}
+
+/* Info Box */
+.info-box {
+    border-radius: var(--kopim-radius);
+    border: 1px solid var(--kopim-border);
+    box-shadow: var(--kopim-shadow);
+    padding: 0.85rem;
+}
+
+.info-box .info-box-icon {
+    border-radius: 0.65rem;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 0.45rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+
+.btn-flat {
+    border-radius: 0.45rem !important;
+}
+
+.btn-primary {
+    background-color: var(--kopim-primary);
+    border-color: var(--kopim-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--kopim-primary-dark);
+    border-color: var(--kopim-primary-dark);
+}
+
+.btn-outline-primary {
+    color: var(--kopim-primary);
+    border-color: var(--kopim-primary);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--kopim-primary);
+    border-color: var(--kopim-primary);
+    color: #ffffff;
+}
+
+/* Forms */
+.form-control,
+.custom-select {
+    border-radius: 0.45rem !important;
+    border: 1px solid #cbd5e1;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-control:focus,
+.custom-select:focus {
+    border-color: var(--kopim-primary-light);
+    box-shadow: 0 0 0 0.18rem rgba(20, 184, 166, 0.2);
+}
+
+.form-label-strong {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.3rem;
+}
+
+.form-label-strong i {
+    color: var(--kopim-primary);
+    margin-right: 0.25rem;
+}
+
+/* Tables */
+.table thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--kopim-border) !important;
+    vertical-align: middle;
+}
+
+.table td {
+    vertical-align: middle;
+    font-size: 0.88rem;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f0fdfa;
+}
+
+tr.selected-row {
+    background-color: #ccfbf1 !important;
+}
+
+.plan-input {
+    min-width: 64px;
+    text-align: center;
+    padding: 0.2rem 0.35rem;
+    height: auto;
+    background-color: #fffbeb;
+    border-color: #fcd34d;
+    font-weight: 600;
+}
+
+.vertical-divider {
+    width: 1px;
+    height: 36px;
+    background-color: var(--kopim-border);
+}
+
+/* Modals */
+.modal-content {
+    border: none;
+    border-radius: var(--kopim-radius);
+    overflow: hidden;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
+}
+
+.modal-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.modal-header.bg-info,
+.modal-header.bg-primary,
+.modal-header.bg-secondary,
+.modal-header.bg-danger {
+    color: #ffffff;
+}
+
+.modal-header .close {
+    color: inherit;
+    opacity: 0.85;
+    text-shadow: none;
+}
+
+.modal-footer {
+    background-color: #f8fafc;
+    border-top: 1px solid var(--kopim-border);
+}
+
+/* Gap utility for Bootstrap 4 compatibility */
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 1rem; }
+
+/* Fullscreen Spinner Overlay */
+.spinner-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(2px);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.dots-loader {
+    display: flex;
+    gap: 8px;
+}
+
+.dots-loader span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #14b8a6;
+    animation: kopim-bounce 0.8s infinite alternate;
+}
+
+.dots-loader span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.dots-loader span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes kopim-bounce {
+    from {
+        transform: translateY(0);
+        opacity: 0.5;
+    }
+    to {
+        transform: translateY(-10px);
+        opacity: 1;
+    }
+}
+
+/* Footer */
+.main-footer {
+    border-top: 1px solid var(--kopim-border);
+    background-color: var(--kopim-surface);
+    font-size: 0.85rem;
+    color: var(--kopim-muted);
+}

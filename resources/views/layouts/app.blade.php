@@ -1,46 +1,31 @@
 @extends('adminlte::page')
 
-{{-- Extend and customize the browser title --}}
-
-@section('title')
-    {{ config('adminlte.title') }}
-    @hasSection('subtitle')
-        | @yield('subtitle')
-    @endif
+@section('meta_tags')
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="app-url" content="{{ url('/') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('vendor/adminlte/dist/img/logo.png') }}">
 @stop
 
-{{-- Extend and customize the page content header --}}
-
-{{-- @section('content_top_nav_right')
-    <li class="nav-item dropdown">
-        <a class="nav-link" href="{{ url('notif') }}">
-            <i class="fas fa-bell"></i>
-            @if (isset($notifCount) && $notifCount > 0)
-                <span class="badge badge-danger navbar-badge">{{ $notifCount }}</span>
-            @endif
-        </a>
-    </li>
-@stop --}}
-
-
+@section('title')
+    @hasSection('title')
+        @yield('title')
+    @else
+        {{ config('adminlte.title', 'KOPIM') }}
+    @endif
+@stop
 
 @section('content_header')
     @hasSection('content_header_title')
-        <h2 class="text-muted" style="font-size: 1.2rem;">
-            @yield('content_header_title')
-
-            @hasSection('content_header_subtitle')
-                <small class="text-dark" style="font-size: 1rem;">
-                    <i class="fas fa-xs fa-angle-right text-muted"></i>
-                    @yield('content_header_subtitle')
-                </small>
-            @endif
-        </h2>
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h1 class="m-0">@yield('content_header_title')</h1>
+                @hasSection('content_header_subtitle')
+                    <p class="kopim-subtitle mb-0">@yield('content_header_subtitle')</p>
+                @endif
+            </div>
+        </div>
     @endif
 @stop
-
-
-{{-- Rename section content to content_body --}}
 
 @section('content')
     @yield('content_body')
@@ -50,28 +35,22 @@
             <span></span>
             <span></span>
         </div>
-        <div class="mt-3 text-light">Process...</div>
+        <div class="mt-3 text-light font-weight-semibold">Memproses...</div>
     </div>
 @stop
 
-{{-- Create a common footer --}}
-
 @section('footer')
-    <div class="float-right">
+    <div class="float-right d-none d-sm-inline">
         Version: {{ config('app.version', '2.0.0') }}
     </div>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <strong>Copyright © 2025-{{ date('Y') }} <a href="#">KOPIM.</a></strong>
+    <strong>&copy; 2025-{{ date('Y') }} <a href="{{ route('dashboard') }}" style="color:#0f766e;">KOPIM</a>.</strong>
+    Koperasi Konsumen Insan Mandiri Jaya.
 @stop
 
 @section('css')
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('/assets/img/NPMI_Logo.png') }}">
-    {{-- <link rel="stylesheet" href="{{ asset('css/style.css') }}"> --}}
+    <link rel="stylesheet" href="{{ asset('css/kopim.css') }}">
 @stop
-{{-- Add common Javascript/Jquery code --}}
 
 @section('js')
     <script src="{{ asset('js/app.js') }}"></script>
-    {{-- @vite(['resources/js/app.js'])
-    @stack('scripts') --}}
 @stop

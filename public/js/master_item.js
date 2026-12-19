@@ -1,3 +1,5 @@
+var list_master_item_b2b;
+
 $(document).ready(function () {
     easyNumberSeparator({
         selector: ".number-separator",
@@ -8,169 +10,156 @@ $(document).ready(function () {
         $("#tmpo_harga").val(this.value.replace(/,/g, ""));
     });
 
+    $("#empo_harga1").on("input", function () {
+        $("#empo_harga").val(this.value.replace(/,/g, ""));
+    });
+
     getListMasterItemB2b();
 
-    $("#btn_tambah").click(function () {
+    $("#btn_tambah").on("click", function () {
+        $("#frm_tmpo")[0].reset();
+        $("#tmpo_harga").val("");
         $("#modal_tmpo").modal("show");
-        $("#frm_tmpo").trigger("reset");
-        $("#tmpo_itemCd").focus();
+        setTimeout(function () {
+            $("#tmpo_itemCd").trigger("focus");
+        }, 200);
     });
 
     $("#frm_tmpo").on("submit", function (e) {
         e.preventDefault();
+        $("#tmpo_harga").val($("#tmpo_harga1").val().replace(/,/g, ""));
         var datas = $(this).serialize();
+        var btn = $("#btn_save_tp");
+        btn.prop("disabled", true);
 
         $.ajax({
             url: APP_BACKEND + "api/b2b/add_master_item",
             beforeSend: function (xhr) {
                 xhr.setRequestHeader("Authorization", "Bearer " + key);
             },
-            type: "post",
+            type: "POST",
             dataType: "json",
             data: datas,
         })
             .done(function (resp) {
                 if (resp.success) {
                     fireAlert("success", resp.message);
-                    $("#modal_tmpo").modal("toggle");
+                    $("#modal_tmpo").modal("hide");
                     list_master_item_b2b.ajax.reload(null, false);
                 } else {
                     infoFireAlert("error", resp.message);
                 }
             })
-            .fail(function () {
-                $("#error").html(
-                    "<div class='alert alert-danger'><div>Tidak dapat terhubung ke server !!!</div></div>"
-                );
+            .fail(function (xhr) {
+                infoFireAlert("error", extractErrorMessage(xhr));
+            })
+            .always(function () {
+                btn.prop("disabled", false);
             });
     });
 
-    $("#tb_master_item_b2b").on("click", ".edtMasterItem", function () {
-        var data = list_master_item_b2b.row($(this).parents("tr")).data();
+    $("#tb_master_item_b2b").on("click", ".edtMasterItem", function (e) {
+        e.preventDefault();
+        var data = list_master_item_b2b.row($(this).closest("tr")).data();
+        if (!data) return;
+
+        var rawHarga = parseInt(data.harga, 10) || 0;
         $("#empo_id").val(data.id_master_po);
         $("#empo_itemCd").val(data.item_cd);
         $("#empo_nama").val(data.nama);
         $("#empo_spesifikasi").val(data.spesifikasi);
         $("#empo_satuan").val(data.satuan);
-        let harga = Number(data.harga).toLocaleString("en-US");
-        $("#empo_harga1").val(harga);
-        $("#empo_level").val(data.role);
+        $("#empo_harga").val(rawHarga);
+        $("#empo_harga1").val(rawHarga.toLocaleString("en-US"));
         $("#modal_empo").modal("show");
-    });
-
-    $("#empo_harga1").on("input", function () {
-        $("#empo_harga").val(this.value.replace(/,/g, ""));
     });
 
     $("#frm_empo").on("submit", function (e) {
         e.preventDefault();
+        $("#empo_harga").val($("#empo_harga1").val().replace(/,/g, ""));
         var datas = $(this).serialize();
+        var btn = $("#btn_save_ep");
+        btn.prop("disabled", true);
 
         $.ajax({
             url: APP_BACKEND + "api/b2b/edt_master_item",
             beforeSend: function (xhr) {
                 xhr.setRequestHeader("Authorization", "Bearer " + key);
             },
-            type: "patch",
+            type: "PATCH",
             dataType: "json",
             data: datas,
         })
             .done(function (resp) {
                 if (resp.success) {
                     fireAlert("success", resp.message);
-                    $("#modal_empo").modal("toggle");
+                    $("#modal_empo").modal("hide");
                     list_master_item_b2b.ajax.reload(null, false);
                 } else {
                     infoFireAlert("error", resp.message);
                 }
             })
-            .fail(function () {
-                $("#error").html(
-                    "<div class='alert alert-danger'><div>Tidak dapat terhubung ke server !!!</div></div>"
-                );
+            .fail(function (xhr) {
+                infoFireAlert("error", extractErrorMessage(xhr));
+            })
+            .always(function () {
+                btn.prop("disabled", false);
             });
     });
 });
 
-var list_master_item_b2b;
 function getListMasterItemB2b() {
     if ($.fn.DataTable.isDataTable("#tb_master_item_b2b")) {
         list_master_item_b2b.ajax.reload();
-    } else {
-        list_master_item_b2b = $("#tb_master_item_b2b").DataTable({
-            // destroy: true,
-            processing: true,
-            serverSide: true,
-            searching: true,
-            ordering: false,
-            autoWidth: false,
-            ajax: {
-                url: APP_BACKEND + "api/b2b/list_master_item",
-                type: "GET",
-                beforeSend: function (xhr) {
-                    $("#btn_reload").attr("disabled", true);
-                    xhr.setRequestHeader("Authorization", "Bearer " + key);
-                },
-                data: function (d) {
-                    d.tgl_awal = $("#tgl_awal").val();
-                    d.tgl_akhir = $("#tgl_akhir").val();
-                },
-                dataType: "json",
-                complete: function () {
-                    $("#btn_reload").attr("disabled", false);
-                },
-                error: function () {
-                    $("#btn_reload").attr("disabled", false);
+        return;
+    }
+
+    list_master_item_b2b = $("#tb_master_item_b2b").DataTable({
+        processing: true,
+        serverSide: true,
+        searching: true,
+        ordering: false,
+        autoWidth: false,
+        ajax: {
+            url: APP_BACKEND + "api/b2b/list_master_item",
+            type: "GET",
+            beforeSend: function (xhr) {
+                xhr.setRequestHeader("Authorization", "Bearer " + key);
+            },
+            dataType: "json",
+            error: function (xhr) {
+                infoFireAlert("error", extractErrorMessage(xhr, "Gagal memuat master item."));
+            },
+        },
+        columnDefs: [
+            {
+                targets: [0],
+                visible: false,
+                searchable: false,
+            },
+            {
+                targets: [6],
+                data: null,
+                className: "text-center",
+                render: function () {
+                    return '<button type="button" class="btn btn-xs btn-outline-primary edtMasterItem"><i class="fas fa-edit mr-1"></i>Edit</button>';
                 },
             },
-
-            columnDefs: [
-                {
-                    targets: [0],
-                    visible: false,
-                    searchable: false,
+        ],
+        columns: [
+            { data: "id_master_po", name: "id_master_po" },
+            { data: "item_cd", name: "item_cd" },
+            { data: "nama", name: "nama" },
+            { data: "spesifikasi", name: "spesifikasi" },
+            {
+                data: "harga",
+                name: "harga",
+                className: "text-right",
+                render: function (data) {
+                    return formatRupiah(data);
                 },
-                {
-                    targets: [6],
-                    data: null,
-                    //defaultContent: "<button class='btn btn-success'>Complited</button>"
-                    render: function (data, type, row, meta) {
-                        return "<a href = '#' style='font-size:14px' class = 'edtMasterItem'> Edit </a>";
-                    },
-                },
-            ],
-
-            columns: [
-                {
-                    data: "id_master_po",
-                    name: "id_master_po",
-                },
-                {
-                    data: "item_cd",
-                    name: "item_cd",
-                },
-                {
-                    data: "nama",
-                    name: "nama",
-                },
-                {
-                    data: "spesifikasi",
-                    name: "spesifikasi",
-                },
-                {
-                    data: "harga",
-                    name: "harga",
-                    className: "text-right",
-                    render: function (data) {
-                        let nilai = parseInt(data) || 0;
-                        return "Rp " + nilai.toLocaleString("id-ID");
-                    },
-                },
-                {
-                    data: "satuan",
-                    name: "satuan",
-                },
-            ],
-        });
-    }
+            },
+            { data: "satuan", name: "satuan" },
+        ],
+    });
 }
