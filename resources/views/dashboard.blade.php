@@ -57,7 +57,7 @@
                     <i class="fas fa-wallet"></i>
                 </div>
                 <div>
-                    <div class="kopim-stat-label">Total Transaksi Hari Ini</div>
+                    <div class="kopim-stat-label">Total Transaksi Hari Ini </div>
                     <div class="kopim-stat-value">Rp {{ number_format($s['trx_total'], 0, ',', '.') }}</div>
                     <small class="text-muted">{{ $s['trx_count'] }} transaksi tercatat</small>
                 </div>
