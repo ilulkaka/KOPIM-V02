@@ -74,6 +74,16 @@
                 </div>
 
                 <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle mr-1 text-danger"></i>
+                            Proses kirim hanya dapat dilakukan jika <strong>Stock &gt; 0</strong> dan <strong>Plan Qty tidak melebihi Stock</strong>.
+                        </small>
+                        <div class="small text-muted">
+                            <span class="badge badge-danger mr-1">0</span> Stock habis
+                            <span class="badge badge-warning ml-2 mr-1">&lt; Plan</span> Plan Qty &gt; Stock
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover text-nowrap table-sm w-100"
                             id="tb_list_po_open">
@@ -102,9 +112,12 @@
                 </div>
 
                 <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <button type="button" class="btn btn-primary" id="btn_proKirim" name="btn_proKirim">
-                        <i class="fas fa-paper-plane mr-1"></i> Proses Kirim
-                    </button>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" class="btn btn-primary" id="btn_proKirim" name="btn_proKirim">
+                            <i class="fas fa-paper-plane mr-1"></i> Proses Kirim
+                        </button>
+                        <small id="proKirimHint" class="text-danger font-weight-bold d-none"></small>
+                    </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2 ml-auto">
                         <select class="form-control select2" name="select_chat_id" id="select_chat_id"
@@ -127,8 +140,16 @@
 
 @push('css')
     <link href="{{ asset('css/select2.css') }}" rel="stylesheet">
+    <style>
+        #tb_list_po_open tbody tr.row-stock-kosong td {
+            background-color: rgba(220, 53, 69, 0.05);
+        }
+        #tb_list_po_open tbody tr.selected-row td {
+            background-color: #dbeafe !important;
+        }
+    </style>
 @endpush
 
 @push('js')
-    <script src="{{ asset('js/po_open.js') }}"></script>
+    <script src="{{ asset('js/po_open.js') }}?v={{ filemtime(public_path('js/po_open.js')) }}"></script>
 @endpush

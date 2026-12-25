@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MasterPOModel;
+use App\Models\OutModel;
 use App\Models\POModel;
 use App\Models\POOutModel;
 use Illuminate\Http\Request;
@@ -356,6 +357,10 @@ class B2BController extends Controller
         try {
             DB::beginTransaction();
 
+            $tglKirim = date('Y-m-d');
+            $initialStockPerItem = [];
+            $totalQtyPerItem = [];
+
             foreach ($selectedIDs as $item) {
                 $id_po = $item['id'] ?? null;
                 $plan_qty = (float) ($item['plan_qty'] ?? 0);
@@ -381,6 +386,32 @@ class B2BController extends Controller
                     ]);
                 }
 
+                if (! array_key_exists($poData->item_cd, $initialStockPerItem)) {
+                    $initialStockPerItem[$poData->item_cd] = (float) (DB::table('v_stock')
+                        ->where('item_cd', $poData->item_cd)
+                        ->value('stock') ?? 0);
+                }
+                $currentStock = $initialStockPerItem[$poData->item_cd];
+
+                if ($currentStock <= 0) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Tidak dapat memproses kirim! Stock item '.$poData->item_cd.' adalah 0.',
+                    ]);
+                }
+
+                $totalQtyPerItem[$poData->item_cd] = ($totalQtyPerItem[$poData->item_cd] ?? 0) + $plan_qty;
+                if ($totalQtyPerItem[$poData->item_cd] > $currentStock) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Tidak dapat memproses kirim! Plan Qty item '.$poData->item_cd.' ('.$totalQtyPerItem[$poData->item_cd].') lebih besar dari Stock ('.$currentStock.').',
+                    ]);
+                }
+
                 POOutModel::create([
                     'id_po_out' => (string) Str::uuid(),
                     'id_po' => $poData->id_po,
@@ -396,7 +427,14 @@ class B2BController extends Controller
                     'total' => $plan_qty * $poData->harga,
                     'nouki' => $poData->nouki,
                     'no_dokumen' => $noDokumen,
-                    'tgl_kirim' => date('Y-m-d'),
+                    'tgl_kirim' => $tglKirim,
+                ]);
+
+                OutModel::create([
+                    'id_out' => (string) Str::uuid(),
+                    'item_cd' => $poData->item_cd,
+                    'tgl_out' => $tglKirim,
+                    'qty_out' => $plan_qty,
                 ]);
 
                 if ($sisa <= 0) {
